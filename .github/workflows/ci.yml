@@ -1,5 +1,5 @@
 
-name: Java CI and ECR GitOps Pipeline
+name: Java CI CD and GitOps Pipeline
 
 on:
   push:
@@ -14,8 +14,27 @@ permissions:
   contents: read
 
 jobs:
-  build:
-    name: Build and Test Java Application
+
+  source-validation:
+    name: "01 - Source Code Validation"
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@v4
+
+      - name: Verify project structure
+        run: |
+          test -f pom.xml
+          test -f Dockerfile
+          test -f mvnw
+          test -f src/main/resources/static/index.html
+          test -f .github/workflows/ci.yml
+          echo "Source repository validation successful."
+
+  java-build-test:
+    name: "02 - Java Build and Test"
+    needs: source-validation
     runs-on: ubuntu-latest
 
     steps:
@@ -36,8 +55,8 @@ jobs:
         run: ./mvnw -B clean verify
 
   docker-ecr:
-    name: Build Docker Image and Push to Amazon ECR
-    needs: build
+    name: "03 - Docker Build and Amazon ECR Push"
+    needs: java-build-test
     if: github.event_name == 'push'
     runs-on: ubuntu-latest
 
@@ -58,15 +77,31 @@ jobs:
       - name: Login to Amazon ECR
         uses: aws-actions/amazon-ecr-login@v2
 
-      - name: Build and push Docker image
+      - name: Build Docker image
         env:
           REGISTRY: 769455123537.dkr.ecr.ap-south-1.amazonaws.com
           REPOSITORY: eks-cicd-java-app
           IMAGE_TAG: ${{ github.sha }}
         run: |
           docker build -t $REGISTRY/$REPOSITORY:$IMAGE_TAG .
+
+      - name: Push Docker image to Amazon ECR
+        env:
+          REGISTRY: 769455123537.dkr.ecr.ap-south-1.amazonaws.com
+          REPOSITORY: eks-cicd-java-app
+          IMAGE_TAG: ${{ github.sha }}
+        run: |
           docker push $REGISTRY/$REPOSITORY:$IMAGE_TAG
 
+  gitops-update:
+    name: "04 - GitOps Manifest Update"
+    needs: docker-ecr
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+
+    steps:
       - name: Checkout GitOps repository
         uses: actions/checkout@v4
         with:
@@ -79,15 +114,21 @@ jobs:
           IMAGE_TAG: ${{ github.sha }}
         run: |
           sed -i "s|newTag: .*|newTag: $IMAGE_TAG|" gitops/kubernetes/kustomization.yaml
+          cat gitops/kubernetes/kustomization.yaml
 
-      - name: Commit and push GitOps update
+      - name: Configure Git identity
         run: |
           git -C gitops config user.name "github-actions[bot]"
           git -C gitops config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+      - name: Commit and push GitOps update
+        env:
+          IMAGE_TAG: ${{ github.sha }}
+        run: |
           git -C gitops add kubernetes/kustomization.yaml
 
           if ! git -C gitops diff --cached --quiet; then
-            git -C gitops commit -m "Update Java homepage image to ${{ github.sha }}"
+            git -C gitops commit -m "Update Java homepage image to $IMAGE_TAG"
             git -C gitops push
           else
             echo "GitOps image tag is already up to date."
