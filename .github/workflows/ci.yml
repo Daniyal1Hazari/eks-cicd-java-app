@@ -1,5 +1,5 @@
 
-name: Java CI and ECR Deployment Pipeline
+name: Java CI and ECR GitOps Pipeline
 
 on:
   push:
@@ -56,7 +56,6 @@ jobs:
           aws-region: ap-south-1
 
       - name: Login to Amazon ECR
-        id: login-ecr
         uses: aws-actions/amazon-ecr-login@v2
 
       - name: Build and push Docker image
@@ -67,3 +66,29 @@ jobs:
         run: |
           docker build -t $REGISTRY/$REPOSITORY:$IMAGE_TAG .
           docker push $REGISTRY/$REPOSITORY:$IMAGE_TAG
+
+      - name: Checkout GitOps repository
+        uses: actions/checkout@v4
+        with:
+          repository: Daniyal1Hazari/eks-cicd-java-gitops
+          token: ${{ secrets.GITOPS_TOKEN }}
+          path: gitops
+
+      - name: Update Kubernetes image tag
+        env:
+          IMAGE_TAG: ${{ github.sha }}
+        run: |
+          sed -i "s|newTag: .*|newTag: $IMAGE_TAG|" gitops/kubernetes/kustomization.yaml
+
+      - name: Commit and push GitOps update
+        run: |
+          git -C gitops config user.name "github-actions[bot]"
+          git -C gitops config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git -C gitops add kubernetes/kustomization.yaml
+
+          if ! git -C gitops diff --cached --quiet; then
+            git -C gitops commit -m "Update Java homepage image to ${{ github.sha }}"
+            git -C gitops push
+          else
+            echo "GitOps image tag is already up to date."
+          fi
