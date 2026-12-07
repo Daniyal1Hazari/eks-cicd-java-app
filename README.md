@@ -1,18 +1,34 @@
-AWS EKS Java Application – CI/CD & GitOps
+AWS EKS Java Application – CI/CD & GitOps Project
 
-End-to-end automated CI/CD and GitOps deployment of a Java 21 Spring Boot application to Amazon EKS using GitHub Actions, Docker, Amazon ECR and Argo CD.
+End-to-End Automated Deployment Using GitHub Actions, Docker, Amazon ECR, Amazon EKS and Argo CD
 
-Project Overview
+Project Details
+Project Detail	Configuration
+Source Repository	eks-cicd-java-app
+GitOps Repository	eks-cicd-java-gitops
+Default Branch	main
+AWS Region	ap-south-1
+Runtime	Java 21
+Application Framework	Spring Boot
+Container Platform	Docker
+Container Registry	Amazon ECR
+Kubernetes Platform	Amazon EKS
+GitOps Controller	Argo CD
+1. Project Overview
 
 This project demonstrates an end-to-end automated CI/CD and GitOps deployment of a Java Spring Boot homepage application on Amazon Elastic Kubernetes Service (EKS).
+
+The solution integrates GitHub Actions, Docker, Amazon Elastic Container Registry (ECR), Kubernetes and Argo CD to automate the application delivery process.
 
 Whenever a developer pushes application changes to the main branch of the source repository, GitHub Actions automatically validates the project, builds and tests the Java application, creates a Docker image, and publishes it to a private Amazon ECR repository.
 
 After successfully publishing the image, the pipeline updates the image tag in a separate GitOps repository. Argo CD continuously monitors that repository, detects the updated Kubernetes configuration and synchronizes the desired application state with the EKS cluster.
 
-The application runs with two Kubernetes replicas and is exposed externally through an AWS Application Load Balancer.
+This establishes an automated source-code-to-deployment workflow without requiring manual image building, image publishing, Kubernetes manifest updates or routine deployment commands.
 
-Project Objectives
+The application runs with two Kubernetes replicas and is exposed externally through an AWS Application Load Balancer (ALB).
+
+2. Project Objectives
 Build and deploy a Java 21 Spring Boot application on Amazon EKS.
 Automate application validation, compilation and testing using GitHub Actions.
 Build Docker images and publish them to a private Amazon ECR repository.
@@ -23,10 +39,19 @@ Use Argo CD for continuous monitoring and synchronization of Kubernetes manifest
 Deploy two application replicas across separate EKS worker nodes.
 Expose the application externally using AWS Application Load Balancer.
 Demonstrate automated application updates through a source-code push.
-Architecture
+3. Architecture Overview
 
-The project follows a two-repository architecture:
+The project follows a two-repository architecture.
 
+Application Source Repository
+Contains Java application source code, Maven configuration, Dockerfile and GitHub Actions workflow.
+Responsible for application validation, build, testing, Docker image creation and publishing.
+Automatically updates the GitOps repository with the newly generated image tag.
+GitOps Repository
+Contains Kubernetes Deployment, Service, Ingress and Kustomize configuration.
+Maintains the desired deployment configuration.
+Monitored by Argo CD for automatic synchronization with Amazon EKS.
+End-to-End Architecture
 text
                  DEVELOPER
                      |
@@ -94,15 +119,7 @@ text
                      v
                END USERS
 
-Application Source Repository
-Contains Java application source code, Maven configuration, Dockerfile and GitHub Actions workflow.
-Responsible for application validation, build, testing, Docker image creation and publishing.
-Automatically updates the GitOps repository with the newly generated image tag.
-GitOps Repository
-Contains Kubernetes Deployment, Service, Ingress and Kustomize configuration.
-Maintains the desired deployment configuration.
-Monitored by Argo CD for automatic synchronization with Amazon EKS.
-Technology Stack
+4. Technology Stack
 Category	Technology
 Programming Language	Java 21
 Application Framework	Spring Boot
@@ -117,11 +134,11 @@ GitOps	Argo CD
 Kubernetes Configuration	YAML and Kustomize
 AWS Authentication	GitHub OIDC and IAM
 External Access	AWS Application Load Balancer
-CI/CD Pipeline Workflow
+5. CI/CD Pipeline Workflow
 
-GitHub Actions workflow:
+The GitHub Actions workflow is maintained in:
 
-.github/workflows/ci.yml
+Workflow File: .github/workflows/ci.yml
 
 The pipeline consists of four jobs.
 
@@ -135,7 +152,7 @@ Enables Maven dependency caching.
 Executes the Maven wrapper.
 Builds the application and runs automated tests.
 
-Command:
+Build Command:
 
 bash
 ./mvnw -B clean verify
@@ -156,14 +173,19 @@ Updates the Kubernetes image tag in kubernetes/kustomization.yaml.
 Commits and pushes the updated configuration.
 Provides the change that Argo CD detects and deploys.
 
-Pull request behavior: Pull requests targeting main execute source validation and Java build/test jobs. Docker image publishing and GitOps updates are restricted to pushes.
+Pull Request Behavior:
 
-GitOps Continuous Deployment
+Pull requests targeting main execute source validation and Java build/test jobs. Docker image publishing and GitOps updates are restricted to pushes.
+
+6. GitOps Continuous Deployment
 
 Argo CD manages the continuous deployment portion of the project.
 
+It monitors the GitOps repository:
+
+GitOps Repository: Daniyal1Hazari/eks-cicd-java-gitops
+
 Configuration	Value
-GitOps Repository	Daniyal1Hazari/eks-cicd-java-gitops
 Branch	main
 Manifest Path	kubernetes
 Application	java-homepage
@@ -174,9 +196,9 @@ Self-Healing	Enabled
 
 When GitHub Actions updates the image tag in the GitOps repository, Argo CD detects the change and synchronizes the Kubernetes resources with the EKS cluster.
 
-GitHub Actions does not directly deploy the application using kubectl. Argo CD performs the GitOps synchronization.
+Important: GitHub Actions does not directly deploy the application using kubectl. Argo CD performs the GitOps synchronization.
 
-AWS Infrastructure and Deployment Configuration
+7. AWS Infrastructure and Deployment Configuration
 Component	Deployed Configuration
 AWS Account	769455123537
 AWS Region	ap-south-1
@@ -198,7 +220,7 @@ Argo CD Namespace	argocd
 Argo CD Version	3.6.4
 Amazon ECR
 
-Private repository:
+Private Repository:
 
 text
 769455123537.dkr.ecr.ap-south-1.amazonaws.com/eks-cicd-java-app
@@ -214,7 +236,7 @@ Application URL:
 
 Open Java Spring Boot Application
 
-Security and Access Management
+8. Security and Access Management
 
 The project uses AWS IAM and GitHub OIDC to avoid storing long-lived AWS access keys in GitHub Actions.
 
@@ -239,13 +261,13 @@ Other AWS Security Components
 
 The following are separate from the GitHub Actions IAM role:
 
-EKS cluster IAM role.
-EKS managed worker-node IAM role.
-AWS Load Balancer Controller IAM role and permissions.
+EKS cluster IAM role
+EKS managed worker-node IAM role
+AWS Load Balancer Controller IAM role and permissions
 
 Their live IAM configurations should be verified independently in AWS.
 
-Deployment Validation and Project Results
+9. Deployment Validation and Project Results
 
 The completed deployment was verified through the following outcomes:
 
@@ -267,7 +289,7 @@ The application includes backend identity response headers to help verify which 
 
 Repeated requests through the ALB returned HTTP 200 and demonstrated traffic reaching both application pods. This does not imply strict alternating round-robin behavior on every request.
 
-Project Benefits
+10. Project Benefits
 Fully automated application delivery from source-code push to Kubernetes deployment.
 Separation of CI and CD responsibilities.
 Secure AWS authentication without long-lived AWS access keys.
@@ -278,7 +300,7 @@ Consistent and repeatable deployment process.
 Two-replica application deployment across separate worker nodes.
 Improved traceability through Git commit-based Docker image tags.
 Demonstrates practical AWS, Kubernetes, CI/CD and GitOps implementation skills.
-Important Project Links
+11. Important Project Links
 Resource	Link
 Application Source Repository	GitHub – eks-cicd-java-app
 GitOps Repository	GitHub – eks-cicd-java-gitops
@@ -290,7 +312,7 @@ Kubernetes Service	service.yaml
 Kubernetes Ingress	ingress.yaml
 Kustomize Configuration	kustomization.yaml
 Live Application	Open Application
-Conclusion
+12. Conclusion
 
 This project successfully demonstrates an automated CI/CD and GitOps implementation for deploying a Java Spring Boot application on Amazon EKS.
 
