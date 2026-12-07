@@ -6,11 +6,6 @@
 # Maven build output
 target/
 
-# Maven wrapper and project metadata not required in Docker build context
-.mvn/
-mvnw
-mvnw.cmd
-
 # IDE configuration
 .idea/
 .vscode/
