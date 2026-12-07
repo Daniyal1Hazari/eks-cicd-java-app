@@ -1,172 +1,159 @@
-
-# AWS EKS Java CI/CD and GitOps Project - Screenshots
+# Application CI/CD – Screenshot Evidence
 
 ## 1. Purpose
 
-This directory contains visual evidence of the implementation, automation, deployment, and verification of the AWS EKS Java Homepage CI/CD and GitOps project.
+This directory contains visual evidence of the application source code and automated CI/CD workflow for the AWS EKS Java Application project.
 
-The screenshots provide evidence of the working project and help reviewers understand the complete deployment workflow.
+The screenshots demonstrate how application changes are validated, built, tested, containerized, published to Amazon ECR, and connected to the separate GitOps repository.
 
-## 2. Project Overview
+**Note:** EKS infrastructure, Kubernetes deployment, Argo CD, worker nodes, and load balancer evidence belong in the GitOps repository.
 
-The project demonstrates an automated application delivery process using:
+## 2. Application CI/CD Components
 
-- GitHub Actions for CI/CD automation.
-- Maven for Java build and testing.
+This repository demonstrates the following technologies:
+
+- GitHub for source code management.
+- Spring Boot and Java 21 for the application.
+- Maven for application build and testing.
 - Docker for container image creation.
-- Amazon ECR for private image storage.
-- GitHub OIDC for secure AWS authentication.
-- Amazon EKS for Kubernetes orchestration.
-- Argo CD for GitOps-based continuous delivery.
-- AWS Application Load Balancer for application access and traffic distribution.
+- GitHub Actions for CI/CD automation.
+- GitHub OIDC for AWS authentication.
+- AWS IAM for access management.
+- Amazon ECR for private Docker image storage.
+- GitOps repository for deployment configuration updates.
 
 ## 3. Recommended Screenshot Evidence
 
-Save screenshots in this directory using the suggested filenames below.
+Capture actual screenshots and save them in this directory using the suggested filenames.
 
-### 3.1 GitHub Repository and Source Code
-
-| Suggested filename | Evidence |
-|---|---|
-| `01-github-source-repository.png` | Application repository overview |
-| `02-java-application-source.png` | Java homepage application source |
-| `03-dockerfile.png` | Application Dockerfile |
-| `04-github-actions-workflow.png` | CI/CD workflow YAML |
-
-### 3.2 GitHub Actions CI/CD Pipeline
+### 3.1 GitHub Repository and Application Source
 
 | Suggested filename | Evidence |
 |---|---|
-| `05-github-actions-success.png` | Successful GitHub Actions workflow |
-| `06-source-validation-job.png` | Source validation job |
-| `07-java-build-test-job.png` | Java build and test job |
-| `08-docker-ecr-push-job.png` | Docker build and ECR publishing job |
-| `09-gitops-update-job.png` | GitOps repository update job |
+| `01-application-repository.png` | Application GitHub repository overview |
+| `02-java-application-source.png` | Java homepage application source code |
+| `03-maven-configuration.png` | Maven `pom.xml` configuration |
+| `04-dockerfile.png` | Multi-stage application Dockerfile |
+| `05-dockerignore.png` | Docker build context exclusions |
+| `06-github-actions-workflow-file.png` | `.github/workflows/ci.yml` |
 
-### 3.3 AWS IAM and Amazon ECR
-
-| Suggested filename | Evidence |
-|---|---|
-| `10-github-oidc-iam-role.png` | GitHub Actions IAM role |
-| `11-ecr-image-repository.png` | Amazon ECR repository |
-| `12-ecr-image-tag.png` | Published application image and commit-based tag |
-
-### 3.4 Amazon EKS and Kubernetes
+### 3.2 GitHub Actions Pipeline
 
 | Suggested filename | Evidence |
 |---|---|
-| `13-eks-cluster-overview.png` | EKS cluster overview |
-| `14-eks-worker-nodes.png` | Worker nodes in the node group |
-| `15-kubernetes-deployment.png` | Java homepage Deployment |
-| `16-kubernetes-pods.png` | Two running application pods |
-| `17-kubernetes-service.png` | ClusterIP Service |
-| `18-kubernetes-ingress.png` | Ingress configuration and ALB integration |
-| `19-kubernetes-rollout-success.png` | Successful Deployment rollout |
+| `07-github-actions-workflow-run.png` | GitHub Actions workflow execution |
+| `08-source-validation-success.png` | Successful source validation job |
+| `09-java-build-test-success.png` | Successful Java build and test job |
+| `10-docker-ecr-job-success.png` | Successful Docker build and ECR publishing job |
+| `11-gitops-update-job-success.png` | Successful GitOps update job |
+| `12-complete-pipeline-success.png` | Overall successful workflow execution |
 
-### 3.5 GitOps and Argo CD
-
-| Suggested filename | Evidence |
-|---|---|
-| `20-gitops-repository.png` | GitOps repository overview |
-| `21-kubernetes-manifests.png` | Kubernetes deployment manifests |
-| `22-argocd-application.png` | Argo CD application overview |
-| `23-argocd-synced-healthy.png` | Application showing Synced and Healthy |
-| `24-argocd-git-revision.png` | Deployed Git revision |
-
-### 3.6 Application and Load Balancing
+### 3.3 AWS IAM and OIDC Authentication
 
 | Suggested filename | Evidence |
 |---|---|
-| `25-application-homepage.png` | Application homepage in browser |
-| `26-application-version-2.png` | Updated Version 2.0 homepage |
-| `27-alb-endpoint.png` | Application accessed through ALB |
-| `28-load-balancing-verification.png` | Requests demonstrating responses from both pods |
+| `13-github-oidc-provider.png` | AWS GitHub OIDC identity provider |
+| `14-github-actions-iam-role.png` | GitHub Actions IAM role |
+| `15-iam-trust-policy.png` | IAM role trust policy showing GitHub OIDC restrictions |
+| `16-iam-permissions-policy.png` | IAM permissions attached to the role |
 
-## 4. Final Deployment Evidence
+Do not expose credentials, tokens, or sensitive configuration in these screenshots.
 
-The following details describe the completed project deployment.
+### 3.4 Amazon ECR
 
-| Component | Verified project configuration |
+| Suggested filename | Evidence |
 |---|---|
+| `17-ecr-repository.png` | Private ECR repository overview |
+| `18-ecr-published-image.png` | Successfully published application image |
+| `19-ecr-commit-sha-tag.png` | Docker image tagged with Git commit SHA |
+
+### 3.5 GitOps Integration
+
+| Suggested filename | Evidence |
+|---|---|
+| `20-gitops-repository-overview.png` | Separate GitOps repository overview |
+| `21-gitops-kustomization-update.png` | Updated image tag in `kubernetes/kustomization.yaml` |
+| `22-gitops-update-commit.png` | GitOps repository commit created by the pipeline |
+
+## 4. Verified Project Configuration
+
+| Component | Verified configuration |
+|---|---|
+| Application repository | `Daniyal1Hazari/eks-cicd-java-app` |
+| GitOps repository | `Daniyal1Hazari/eks-cicd-java-gitops` |
+| Workflow file | `.github/workflows/ci.yml` |
+| Workflow branch | `main` |
+| Java version | `21` |
+| Build tool | Maven |
+| Maven verification command | `./mvnw -B clean verify` |
+| Containerization | Docker |
 | AWS Region | `ap-south-1` |
-| EKS Cluster | `eks-project-cluster` |
-| Node Group | `eks-project-nodegroup` |
-| Kubernetes Deployment | `java-homepage` |
-| Namespace | `default` |
-| Replicas | `2` |
-| Kubernetes Service | `java-homepage-service` |
-| Argo CD Application | `java-homepage` |
-| Argo CD Version | `v3.6.4` |
-| Application Version | `2.0` |
-| Load Balancer | AWS Application Load Balancer |
+| AWS account | `769455123537` |
+| IAM role | `GitHubActions-EKS-ECR-Role` |
+| ECR repository | `eks-cicd-java-app` |
+| Image tagging | Git commit SHA |
+| GitOps manifest path | `kubernetes/kustomization.yaml` |
 
-### Argo CD verification
+## 5. Pipeline Execution Evidence
 
-Final recorded synchronization status:
+The workflow is configured with two execution paths.
 
-- Sync Status: `Synced`
-- Health Status: `Healthy`
-- Git revision: `c4bd4b0d9e991db32fc0edcbe498b12809780b87`
+### Pull request targeting `main`
 
-### Application image
+- Source validation runs.
+- Java build and test run.
+- Docker image publishing does not run.
+- GitOps repository update does not run.
 
-Amazon ECR repository:
+### Push to `main`
 
-`769455123537.dkr.ecr.ap-south-1.amazonaws.com/eks-cicd-java-app`
+- Source validation runs.
+- Java build and test run.
+- Docker image is built and pushed to Amazon ECR.
+- GitOps repository image reference is updated.
 
-Verified application image tag:
+Argo CD monitors the GitOps repository and handles deployment synchronization. EKS deployment evidence is maintained separately in the GitOps repository.
 
-`8e204c302e655ce7382fba23194ce2621ef9a9ea`
-
-### Kubernetes rollout
-
-The application Deployment successfully rolled out with two running replicas distributed across the two private worker nodes.
-
-### Application verification
-
-- Application accessible through the ALB endpoint.
-- Browser displayed the updated Version 2.0 homepage.
-- Repeated requests returned HTTP 200.
-- Responses were observed from both application pods.
-
-## 5. Screenshot Guidelines
+## 6. Screenshot Capture Guidelines
 
 Before uploading screenshots:
 
 1. Capture the actual project implementation.
-2. Keep relevant resource names and status information visible.
-3. Use clear, readable screenshots.
+2. Keep relevant repository names, job names, and status information visible.
+3. Use clear and readable screenshots.
 4. Avoid duplicate or unrelated screenshots.
-5. Use the suggested filenames for consistency.
-6. Do not modify screenshots in a way that misrepresents actual results.
+5. Follow the suggested filenames.
+6. Do not edit screenshots in a way that misrepresents actual results.
+7. Do not upload screenshots for steps that have not been completed or verified.
 
-## 6. Security and Privacy
+## 7. Security and Privacy
 
 Never upload screenshots containing:
 
 - AWS access keys or secret access keys.
 - GitHub personal access tokens.
 - Passwords or private credentials.
+- GitHub Actions secret values.
+- Private keys or certificates.
 - Kubernetes tokens or kubeconfig credentials.
 - Sensitive environment variables.
-- Private application data.
 
-Account identifiers, public repository information, and public application endpoints should be reviewed before publication.
+Review account identifiers, repository information, IAM policy details, and other configuration before publishing screenshots.
 
-## 7. Uploading Screenshots to GitHub
+## 8. Uploading Screenshots to GitHub
 
 To upload screenshots:
 
-1. Open this `docs/screenshots/` directory in GitHub.
+1. Open the `docs/screenshots/` directory in this repository.
 2. Click **Add file → Upload files**.
 3. Select the screenshots from your computer.
-4. Check the uploaded filenames.
-5. Commit the changes directly to the `main` branch.
+4. Verify the filenames.
+5. Commit the changes to the `main` branch.
 
-GitHub will display the screenshots in this directory.
+## 9. Final Note
 
-## 8. Final Note
+This directory is dedicated to application source code and CI/CD implementation evidence.
 
-These screenshots are intended to demonstrate the implementation and successful verification of the complete AWS EKS CI/CD and GitOps project.
+Detailed evidence for Amazon EKS, Kubernetes resources, Argo CD synchronization, worker nodes, and Application Load Balancer configuration should be maintained in the separate GitOps repository.
 
-Only upload evidence that has actually been captured and verified. The recommended filenames are an evidence checklist, not a claim that all screenshots are already present.
+The filenames above are a recommended evidence checklist. They do not indicate that every screenshot has already been captured.
