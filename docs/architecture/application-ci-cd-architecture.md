@@ -68,6 +68,8 @@ Responsibilities:
 
 ## 4. Application CI/CD Architecture
 
+The following architecture represents the actual GitHub Actions job dependencies and execution conditions.
+
 ```mermaid
 flowchart TD
     A[Developer] --> B[GitHub Application Repository]
@@ -80,12 +82,12 @@ flowchart TD
     F --> G{Event Type}
 
     G -->|Pull Request| H[CI Validation Complete]
-    G -->|Push to main| I[Docker Image Build]
+    G -->|Push to main| I[GitHub OIDC Authentication]
 
-    I --> J[GitHub OIDC Authentication]
-    J --> K[AWS IAM Role]
-    K --> L[Amazon ECR Login]
-    L --> M[Push Docker Image]
+    I --> J[AWS IAM Role]
+    J --> K[Amazon ECR Login]
+    K --> L[Docker Image Build]
+    L --> M[Push Docker Image to ECR]
 
     M --> N[Update Image Tag]
     N --> O[GitOps Repository]
@@ -94,7 +96,7 @@ flowchart TD
     P --> Q[Amazon EKS]
 ```
 
-**Note:** The Docker publishing and GitOps update jobs run only for push events. Pull requests targeting `main` run source validation and Java build/test.
+**Note:** The Docker publishing and GitOps update jobs run only for push events. Pull requests targeting `main` run source validation and Java build/test. The Docker/ECR job authenticates with AWS and logs in to ECR before building and publishing the image.
 
 ## 5. GitHub Actions Workflow
 
@@ -132,7 +134,7 @@ chmod +x mvnw
 
 **Job ID:** `docker-ecr`
 
-This job runs only for push events.
+This job runs only for push events after the Java build and test job succeeds.
 
 The workflow:
 
@@ -223,9 +225,11 @@ The GitOps repository defines the desired Kubernetes deployment state.
 
 Argo CD monitors the repository and synchronizes changes with the Amazon EKS cluster according to its configured synchronization settings.
 
-The application repository does not directly execute Kubernetes deployment commands.
+The application repository does not directly execute Kubernetes deployment commands. Argo CD is responsible for reconciling the desired state from the GitOps repository with the live Kubernetes cluster.
 
 ## 9. End-to-End Application Delivery Flow
+
+The following sequence illustrates the successful push-to-deployment path.
 
 ```mermaid
 sequenceDiagram
@@ -244,7 +248,9 @@ sequenceDiagram
     GA->>GA: Build and test Java
     GA->>AWS: Request OIDC role assumption
     AWS-->>GA: Temporary credentials
-    GA->>ECR: Build and push Docker image
+    GA->>ECR: Authenticate to ECR
+    GA->>GA: Build Docker image
+    GA->>ECR: Push Docker image
     GA->>GitOps: Update image tag
     GitOps->>Argo: New Git revision
     Argo->>EKS: Synchronize desired state
