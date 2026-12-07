@@ -11,41 +11,50 @@ The application image is automatically built and published to private Amazon ECR
 ```text
 Developer
     |
-    | Push application code
+    | Push code / Create Pull Request
     v
 GitHub Application Repository
     |
     v
 GitHub Actions CI/CD Workflow
     |
-    +----------------------------+
-    |                            |
-    v                            v
-Source Validation          Java Build & Test
-    |                            |
-    +-------------+--------------+
-                  |
-                  v
-            Docker Build
-                  |
-                  v
-       GitHub OIDC Authentication
-                  |
-                  v
-             AWS IAM Role
-                  |
-                  v
-             Amazon ECR
-          Private Repository
-                  |
-                  v
-         Publish Docker Image
-                  |
-                  v
-       Update GitOps Repository
-                  |
-                  v
-       eks-cicd-java-gitops
+    v
+Source Code Validation
+    |
+    v
+Java 21 Build & Test
+    |
+    v
+   Event Type
+    |
+    +-----------------------------+
+    |                             |
+    v                             v
+Pull Request                  Push to main
+    |                             |
+    v                             v
+CI Validation Complete       GitHub OIDC Authentication
+                                  |
+                                  v
+                              AWS IAM Role
+                                  |
+                                  v
+                              Amazon ECR
+                                  |
+                                  v
+                           Docker Image Build
+                                  |
+                                  v
+                           Publish Docker Image
+                                  |
+                                  v
+                        Update GitOps Repository
+                                  |
+                                  v
+                         Argo CD Synchronization
+                                  |
+                                  v
+                             Amazon EKS
 ```
 
 The separate GitOps repository manages Kubernetes manifests, Argo CD configuration, and application deployment on Amazon EKS.
@@ -64,6 +73,7 @@ The separate GitOps repository manages Kubernetes manifests, Argo CD configurati
 | Temporary Credentials | AWS Security Token Service |
 | Cloud Provider | Amazon Web Services |
 | Version Control | Git and GitHub |
+| GitOps Deployment | Argo CD |
 
 ## Application Overview
 
@@ -95,6 +105,11 @@ eks-cicd-java-app/
 +-- src/
 |   +-- main/
 |   |   +-- java/
+|   |   |   +-- com/
+|   |   |       +-- daniyal/
+|   |   |           +-- eksapp/
+|   |   |               +-- EksCicdJavaAppApplication.java
+|   |   |
 |   |   +-- resources/
 |   |       +-- application.properties
 |   |       +-- static/
@@ -102,6 +117,10 @@ eks-cicd-java-app/
 |   |
 |   +-- test/
 |       +-- java/
+|           +-- com/
+|               +-- daniyal/
+|                   +-- eksapp/
+|                       +-- EksCicdJavaAppApplicationTests.java
 |
 +-- docs/
 |   +-- architecture/
@@ -120,8 +139,9 @@ eks-cicd-java-app/
 |   |
 |   +-- EKS-Java-CICD-GitOps-Complete-Code-and-IAM-Policies.docx
 |
-+-- Dockerfile
++-- .dockerignore
 +-- .gitignore
++-- Dockerfile
 +-- mvnw
 +-- mvnw.cmd
 +-- pom.xml
@@ -196,6 +216,8 @@ The root-level Dockerfile uses a multi-stage build:
 3. Copies the packaged JAR into a Java 21 runtime image.
 4. Exposes application port 8080.
 
+The Docker build performs its own Maven packaging step. The GitHub Actions workflow separately runs the Maven verification lifecycle before starting the Docker and ECR job.
+
 ### Build the Docker image
 
 ```bash
@@ -231,12 +253,16 @@ The workflow contains four jobs.
 
 ### 1. Source Code Validation
 
+Job ID: `source-validation`
+
 - Checks out the application repository.
 - Verifies required project files.
 - Validates the homepage and workflow file.
 - Stops the pipeline if required files are missing.
 
 ### 2. Java Build and Test
+
+Job ID: `java-build-test`
 
 - Runs after successful source validation.
 - Configures Java 21 using Eclipse Temurin.
@@ -251,8 +277,11 @@ The workflow contains four jobs.
 
 ### 3. Docker Build and Amazon ECR Push
 
+Job ID: `docker-ecr`
+
 This job runs only for push events after the Java build and test job succeeds.
 
+- Checks out the application source.
 - Authenticates to AWS using GitHub OIDC.
 - Assumes the configured AWS IAM role.
 - Logs in to Amazon ECR.
@@ -261,6 +290,8 @@ This job runs only for push events after the Java build and test job succeeds.
 - Pushes the image to the private ECR repository.
 
 ### 4. GitOps Manifest Update
+
+Job ID: `gitops-update`
 
 - Checks out the separate GitOps repository.
 - Uses the `GITOPS_TOKEN` GitHub Actions secret for repository access.
@@ -358,38 +389,50 @@ The GitOps repository is responsible for:
 
 Argo CD monitors the GitOps repository and reconciles the desired deployment configuration with the Kubernetes cluster.
 
+## Workflow Execution Conditions
+
+| Workflow stage | Push to `main` | Pull request to `main` |
+|---|---|---|
+| Source validation | Yes | Yes |
+| Java build and test | Yes | Yes |
+| Docker build and ECR push | Yes | No |
+| GitOps manifest update | Yes | No |
+| Deployment synchronization from this workflow | After GitOps update | No |
+
 ## End-to-End Delivery Flow
 
 ```text
-Developer Push
-      |
-      v
+Developer Push to main
+        |
+        v
 GitHub Actions Trigger
-      |
-      v
+        |
+        v
 Source Code Validation
-      |
-      v
+        |
+        v
 Java Build and Test
-      |
-      v
+        |
+        v
 Docker Image Build
-      |
-      v
+        |
+        v
 GitHub OIDC Authentication
-      |
-      v
+        |
+        v
 Amazon ECR Image Push
-      |
-      v
+        |
+        v
 GitOps Repository Image Update
-      |
-      v
+        |
+        v
 Argo CD Synchronization
-      |
-      v
+        |
+        v
 Amazon EKS Deployment
 ```
+
+Pull requests targeting `main` run source validation and Java build/test only. They do not publish an image or update the GitOps repository.
 
 ## Documentation
 
