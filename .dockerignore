@@ -1,0 +1,37 @@
+# Git metadata
+.git
+.gitignore
+.gitattributes
+
+# Maven build output
+target/
+
+# Maven wrapper and project metadata not required in Docker build context
+.mvn/
+mvnw
+mvnw.cmd
+
+# IDE configuration
+.idea/
+.vscode/
+*.iml
+
+# Operating system files
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+logs/
+
+# Temporary files
+*.tmp
+*.swp
+*.bak
+
+# Documentation
+docs/
+
+# Local environment files
+.env
+.env.*
