@@ -1,222 +1,276 @@
 # AWS EKS Java Application – Source Code & CI/CD
 
-A Spring Boot Java homepage application with an automated CI/CD pipeline using **Apache Maven, Docker, GitHub Actions, Amazon ECR, and GitHub OIDC authentication**.
+A Java Spring Boot homepage application built and delivered through an automated CI/CD pipeline using **GitHub Actions, Docker, Amazon ECR, AWS IAM OIDC, and Argo CD GitOps integration**.
 
-This repository contains the application source code and the continuous integration and delivery workflow. Whenever application code is pushed to the configured GitHub branch, GitHub Actions validates the source, builds and tests the Java application, creates a Docker image, publishes it to private Amazon ECR, and updates the separate GitOps repository with the new image version.
+This repository contains the Java application source code, Maven build configuration, Dockerfile, GitHub Actions workflow, AWS OIDC and ECR reference policies, and application CI/CD documentation.
 
-The Kubernetes deployment and Argo CD GitOps configuration are maintained independently in the [eks-cicd-java-gitops](https://github.com/Daniyal1Hazari/eks-cicd-java-gitops) repository.
+The application image is automatically built and published to private Amazon ECR. After publishing, GitHub Actions updates the image tag in the separate GitOps repository, allowing Argo CD to synchronize the desired application version with Amazon EKS.
 
----
-
-## Project Overview
-
-The purpose of this project is to automate the application build and container image delivery lifecycle.
-
-The application repository is responsible for:
-
-- Maintaining Spring Boot Java application source code.
-- Managing dependencies and builds through Apache Maven.
-- Packaging the application into a Docker image.
-- Validating source code and running automated tests.
-- Authenticating securely with AWS using GitHub Actions OIDC.
-- Publishing versioned Docker images to Amazon ECR.
-- Updating the GitOps repository with the newly published image reference.
-
-## Application CI/CD Architecture
+## Project Architecture
 
 ```text
-              Developer
+Developer
+    |
+    | Push application code
+    v
+GitHub Application Repository
+    |
+    v
+GitHub Actions CI/CD Workflow
+    |
+    +----------------------------+
+    |                            |
+    v                            v
+Source Validation          Java Build & Test
+    |                            |
+    +-------------+--------------+
                   |
-                  | Push application code
                   v
-        GitHub Application Repository
-             eks-cicd-java-app
+            Docker Build
                   |
                   v
-           GitHub Actions
+       GitHub OIDC Authentication
                   |
-        +---------+----------+
-        |         |          |
-        v         v          v
-     Source     Maven      Docker
-   Validation  Build/Test   Build
-                             |
-                             v
-                  GitHub OIDC Authentication
-                             |
-                             v
-                     AWS IAM Role
-                             |
-                             v
-                     Amazon ECR
-                  Private Repository
-                             |
-                             v
-                    Publish Image
-                             |
-                             v
-                  Update GitOps Repository
-                             |
-                             v
-                 eks-cicd-java-gitops
+                  v
+             AWS IAM Role
+                  |
+                  v
+             Amazon ECR
+          Private Repository
+                  |
+                  v
+         Publish Docker Image
+                  |
+                  v
+       Update GitOps Repository
+                  |
+                  v
+       eks-cicd-java-gitops
 ```
 
-The GitOps repository takes responsibility for Kubernetes deployment and Argo CD synchronization.
+The separate GitOps repository manages Kubernetes manifests, Argo CD configuration, and application deployment on Amazon EKS.
 
 ## Technology Stack
 
 | Category | Technology |
 |---|---|
-| Programming Language | Java |
+| Programming Language | Java 21 |
 | Application Framework | Spring Boot |
 | Build Tool | Apache Maven |
 | Containerization | Docker |
-| Container Registry | Amazon ECR |
 | CI/CD Automation | GitHub Actions |
+| Container Registry | Amazon ECR |
 | AWS Authentication | GitHub Actions OIDC |
 | Temporary Credentials | AWS Security Token Service |
 | Cloud Provider | Amazon Web Services |
 | Version Control | Git and GitHub |
 
+## Application Overview
+
+The application is a simple Java Spring Boot homepage.
+
+It demonstrates:
+
+- Java application development.
+- Maven-based build and testing.
+- Docker image creation.
+- Automated CI/CD using GitHub Actions.
+- Secure AWS authentication through OIDC.
+- Publishing container images to private Amazon ECR.
+- Automated integration with a separate GitOps repository.
+
 ## Repository Structure
 
 ```text
 eks-cicd-java-app/
-│
-├── .github/
-│   └── workflows/
-│       └── ci-cd.yml
-│
-├── src/
-│   ├── main/
-│   │   ├── java/
-│   │   └── resources/
-│   │
-│   └── test/
-│       └── java/
-│
-├── docs/
-│   ├── architecture/
-│   │   └── application-ci-cd-architecture.md
-│   │
-│   ├── ci-cd/
-│   │   ├── github-actions-workflow.md
-│   │   └── pipeline-explanation.md
-│   │
-│   ├── aws-iam/
-│   │   ├── github-actions-oidc-trust-policy.json
-│   │   └── github-actions-ecr-permissions-policy.json
-│   │
-│   ├── screenshots/
-│   │   └── README.md
-│   │
-│   └── EKS-Java-CICD-GitOps-Complete-Code-and-IAM-Policies.docx
-│
-├── Dockerfile
-├── pom.xml
-├── mvnw
-├── mvnw.cmd
-├── .dockerignore
-├── .gitignore
-└── README.md
+|
++-- .github/
+|   +-- workflows/
+|       +-- ci.yml
+|
++-- .mvn/
+|   +-- wrapper/
+|       +-- maven-wrapper.properties
+|
++-- src/
+|   +-- main/
+|   |   +-- java/
+|   |   +-- resources/
+|   |       +-- application.properties
+|   |       +-- static/
+|   |           +-- index.html
+|   |
+|   +-- test/
+|       +-- java/
+|
++-- docs/
+|   +-- architecture/
+|   |   +-- application-ci-cd-architecture.md
+|   |
+|   +-- ci-cd/
+|   |   +-- github-actions-workflow.md
+|   |   +-- pipeline-explanation.md
+|   |
+|   +-- aws-iam/
+|   |   +-- github-actions-oidc-trust-policy.json
+|   |   +-- github-actions-ecr-permissions-policy.json
+|   |
+|   +-- screenshots/
+|   |   +-- README.md
+|   |
+|   +-- EKS-Java-CICD-GitOps-Complete-Code-and-IAM-Policies.docx
+|
++-- Dockerfile
++-- .gitignore
++-- mvnw
++-- mvnw.cmd
++-- pom.xml
++-- README.md
 ```
-
-*The structure above describes the intended documented repository layout. Refer to the actual repository for the current committed files.*
 
 ## Application Build
 
-The Java application is built using Apache Maven.
+The project uses the Maven Wrapper to build and test the Java application.
+
+### Prerequisites
+
+- Java Development Kit 21
+- Git
+- Docker (for container image operations)
+
+### Clone the repository
+
+```bash
+git clone https://github.com/Daniyal1Hazari/eks-cicd-java-app.git
+
+cd eks-cicd-java-app
+```
 
 ### Build the application
 
+Linux:
+
 ```bash
+chmod +x mvnw
 ./mvnw clean package
 ```
 
-On Windows PowerShell:
+Windows PowerShell:
 
 ```powershell
 .\mvnw.cmd clean package
 ```
 
-### Run the configured tests
+### Run tests
+
+Linux:
 
 ```bash
 ./mvnw test
 ```
 
-### Run the application locally
+Windows PowerShell:
 
-Use the application's configured Spring Boot entry point and properties. The application is intended to provide a simple Java homepage.
-
-## Docker Image
-
-Docker is used to package the Java application and its runtime dependencies into a portable container image.
-
-The Dockerfile is maintained in the repository root:
-
-```text
-Dockerfile
+```powershell
+.\mvnw.cmd test
 ```
 
-### Build the Docker image locally
+### Run the Spring Boot application locally
 
 ```bash
-docker build -t eks-cicd-java-app:local .
+./mvnw spring-boot:run
 ```
 
-### Run the container locally
-
-```bash
-docker run --rm -p 8080:8080 eks-cicd-java-app:local
-```
-
-The local application endpoint is:
+Application endpoint:
 
 ```text
 http://localhost:8080
 ```
 
-These commands assume the Dockerfile exposes the application on port 8080.
+## Docker Image
+
+The root-level Dockerfile uses a multi-stage build:
+
+1. Builds the Java application using Maven and Java 21.
+2. Packages the application into a JAR.
+3. Copies the packaged JAR into a Java 21 runtime image.
+4. Exposes application port 8080.
+
+### Build the Docker image
+
+```bash
+docker build -t eks-cicd-java-app:local .
+```
+
+### Run the container
+
+```bash
+docker run --rm -p 8080:8080 eks-cicd-java-app:local
+```
+
+Open:
+
+```text
+http://localhost:8080
+```
 
 ## GitHub Actions CI/CD Pipeline
 
-The CI/CD workflow is maintained at:
+The workflow is maintained at:
 
 ```text
-.github/workflows/ci-cd.yml
+.github/workflows/ci.yml
 ```
 
-The workflow automates four main stages.
+It is triggered by:
 
-### 1. Source Validation
+- Push events targeting the `main` branch.
+- Pull requests targeting the `main` branch.
+
+The workflow contains four jobs.
+
+### 1. Source Code Validation
 
 - Checks out the application repository.
-- Validates the source and project structure.
-- Prepares the application for the build stage.
+- Verifies required project files.
+- Validates the homepage and workflow file.
+- Stops the pipeline if required files are missing.
 
 ### 2. Java Build and Test
 
-- Builds the Spring Boot application using Maven.
-- Executes the configured automated tests.
-- Verifies successful application packaging.
+- Runs after successful source validation.
+- Configures Java 21 using Eclipse Temurin.
+- Uses Maven dependency caching.
+- Executes:
+
+```bash
+./mvnw -B clean verify
+```
+
+- Compiles, tests and verifies the application.
 
 ### 3. Docker Build and Amazon ECR Push
 
+This job runs only for push events after the Java build and test job succeeds.
+
+- Authenticates to AWS using GitHub OIDC.
+- Assumes the configured AWS IAM role.
+- Logs in to Amazon ECR.
 - Builds the Docker image.
-- Authenticates to AWS using GitHub Actions OIDC.
-- Pushes the image to the private Amazon ECR repository.
-- Tags the image using the source Git commit SHA.
+- Tags the image using the Git commit SHA.
+- Pushes the image to the private ECR repository.
 
-### 4. GitOps Repository Update
+### 4. GitOps Manifest Update
 
-- Updates the image reference in the separate GitOps repository.
-- Commits the updated deployment configuration.
-- Provides a new desired image version for Argo CD to reconcile.
+- Checks out the separate GitOps repository.
+- Uses the `GITOPS_TOKEN` GitHub Actions secret for repository access.
+- Updates the image tag in `kubernetes/kustomization.yaml`.
+- Commits and pushes the updated manifest.
+- Makes the new desired image version available to Argo CD.
 
 ## AWS Configuration
 
-The project uses the following AWS configuration for image publishing.
+The application CI/CD pipeline uses the following AWS resources.
 
 | Configuration | Value |
 |---|---|
@@ -228,154 +282,141 @@ The project uses the following AWS configuration for image publishing.
 
 ### Amazon ECR Repository
 
-The private ECR image repository is:
-
 ```text
 769455123537.dkr.ecr.ap-south-1.amazonaws.com/eks-cicd-java-app
 ```
 
-### Image Versioning
+### Docker Image Tagging
 
-The pipeline uses the Git commit SHA as the Docker image tag.
-
-This provides:
-
-- Traceability between source code and container images.
-- Unique image versions for individual commits.
-- Easier release identification.
-- More reliable rollback references.
-
-The recorded deployed image tag was:
+The workflow uses the Git commit SHA as the image tag:
 
 ```text
-8e204c302e655ce7382fba23194ce2621ef9a9ea
+${{ github.sha }}
 ```
+
+This provides traceability between the application source revision and its corresponding container image.
 
 ## Secure AWS Authentication Using GitHub OIDC
 
-GitHub Actions authenticates to AWS using OpenID Connect rather than storing long-lived AWS access keys.
+GitHub Actions uses OpenID Connect (OIDC) to authenticate with AWS.
 
-The workflow assumes the IAM role:
+The workflow assumes:
 
 ```text
 GitHubActions-EKS-ECR-Role
 ```
 
-AWS STS provides temporary credentials after validating the GitHub OIDC identity token against the IAM role trust policy.
+AWS Security Token Service provides temporary credentials after validating the GitHub identity token against the IAM role trust policy.
 
-### Security Benefits
+Security benefits:
 
-- No long-lived AWS access keys required in GitHub repository secrets.
-- Trust policy can restrict access to the intended repository and branch.
-- ECR publishing permissions can be limited to the application repository.
-- Temporary credentials reduce the risk associated with static credentials.
-- CI image publishing is separated from Kubernetes deployment reconciliation.
+- No long-lived AWS access keys are required in GitHub repository secrets.
+- IAM trust conditions restrict which repository and branch can assume the role.
+- ECR publishing permissions can be scoped to the application repository.
+- Temporary credentials reduce reliance on static credentials.
 
-### IAM Documentation
+### IAM Reference Policies
 
-Reference policy files are maintained in:
+The reference policies are maintained in:
 
 ```text
 docs/aws-iam/
-├── github-actions-oidc-trust-policy.json
-└── github-actions-ecr-permissions-policy.json
 ```
 
-These files document the intended GitHub OIDC trust relationship and ECR image-publishing permissions. Compare them with the live AWS IAM policies before treating them as exact deployed policy exports.
+Files:
 
-## Connection to the GitOps Repository
+- `github-actions-oidc-trust-policy.json`
+- `github-actions-ecr-permissions-policy.json`
 
-After successfully publishing a new image to Amazon ECR, GitHub Actions updates the separate GitOps repository.
+These files document the intended OIDC trust relationship and ECR publishing permissions. They are reference configurations and should be compared with the actual AWS IAM policies before being treated as exact live policy exports.
 
-**GitOps repository:**
+## GitOps Integration
+
+After successfully publishing a new Docker image, GitHub Actions updates the separate GitOps repository.
+
+**GitOps Repository:**
 
 [eks-cicd-java-gitops](https://github.com/Daniyal1Hazari/eks-cicd-java-gitops)
 
+The application repository is responsible for:
+
+- Java application source code.
+- Maven build and test configuration.
+- Docker image creation.
+- GitHub Actions CI/CD automation.
+- AWS OIDC authentication.
+- Amazon ECR image publishing.
+- Automated GitOps repository image-tag updates.
+
 The GitOps repository is responsible for:
 
-- Kubernetes Deployment configuration.
-- Kubernetes Service and Ingress resources.
+- Kubernetes Deployment, Service and Ingress manifests.
 - Kustomize configuration.
 - Argo CD application configuration.
+- Kubernetes deployment management.
 - Automated synchronization with Amazon EKS.
-- Deployment verification and operational documentation.
 
-The application repository does not directly manage Kubernetes manifests. It publishes the image and updates the GitOps repository so that Argo CD can deploy the desired version.
+Argo CD monitors the GitOps repository and reconciles the desired deployment configuration with the Kubernetes cluster.
 
 ## End-to-End Delivery Flow
 
 ```text
-Developer Code Push
-        |
-        v
+Developer Push
+      |
+      v
 GitHub Actions Trigger
-        |
-        v
-Source Validation
-        |
-        v
-Maven Build and Test
-        |
-        v
+      |
+      v
+Source Code Validation
+      |
+      v
+Java Build and Test
+      |
+      v
 Docker Image Build
-        |
-        v
+      |
+      v
 GitHub OIDC Authentication
-        |
-        v
+      |
+      v
 Amazon ECR Image Push
-        |
-        v
+      |
+      v
 GitOps Repository Image Update
-        |
-        v
+      |
+      v
 Argo CD Synchronization
-        |
-        v
+      |
+      v
 Amazon EKS Deployment
 ```
 
 ## Documentation
 
-### Application CI/CD Documentation
-
 | Document | Description |
 |---|---|
-| [Application CI/CD Architecture](docs/architecture/application-ci-cd-architecture.md) | Application build and delivery architecture |
-| [GitHub Actions Workflow](docs/ci-cd/github-actions-workflow.md) | Workflow configuration and stages |
-| [Pipeline Explanation](docs/ci-cd/pipeline-explanation.md) | CI/CD process and job responsibilities |
-| [OIDC Trust Policy](docs/aws-iam/github-actions-oidc-trust-policy.json) | GitHub-to-AWS trust relationship reference |
-| [ECR Permissions Policy](docs/aws-iam/github-actions-ecr-permissions-policy.json) | ECR publishing permissions reference |
-| [Screenshot Evidence Guide](docs/screenshots/README.md) | Project evidence and screenshot references |
+| [Application CI/CD Architecture](docs/architecture/application-ci-cd-architecture.md) | Application and CI/CD architecture |
+| [GitHub Actions Workflow](docs/ci-cd/github-actions-workflow.md) | Actual workflow design and job responsibilities |
+| [Pipeline Explanation](docs/ci-cd/pipeline-explanation.md) | CI/CD stages and execution flow |
+| [OIDC Trust Policy](docs/aws-iam/github-actions-oidc-trust-policy.json) | GitHub-to-AWS trust policy reference |
+| [ECR Permissions Policy](docs/aws-iam/github-actions-ecr-permissions-policy.json) | ECR image publishing permissions reference |
+| [Screenshot Evidence Guide](docs/screenshots/README.md) | Application CI/CD evidence guide |
 
 ### Complete Project Documentation
 
-[Open the complete AWS EKS Java CI/CD and GitOps Word document](docs/EKS-Java-CICD-GitOps-Complete-Code-and-IAM-Policies.docx)
+[Open the complete AWS EKS Java CI/CD and GitOps documentation](docs/EKS-Java-CICD-GitOps-Complete-Code-and-IAM-Policies.docx)
 
-The consolidated document provides a project-level reference. The actual Kubernetes deployment implementation remains in the separate GitOps repository.
-
-## Key DevOps Concepts Demonstrated
-
-- Java application build automation.
-- Maven dependency and build management.
-- Docker image creation.
-- GitHub Actions CI/CD pipelines.
-- Secure AWS authentication using OIDC.
-- AWS IAM trust and permission policies.
-- Private Amazon ECR image publishing.
-- Git commit-based image versioning.
-- Cross-repository CI/CD automation.
-- Separation of application source and deployment configuration.
+For Kubernetes deployment configuration, EKS infrastructure, Argo CD setup and deployment verification, refer to the separate GitOps repository.
 
 ## Project Outcome
 
-The application CI/CD pipeline successfully demonstrates the automated process of validating, building, testing, containerizing, and publishing the Java application.
+This project demonstrates an automated application delivery pipeline:
 
-The recorded end-to-end deployment was completed through the separate GitOps repository and Argo CD, with the application running successfully on Amazon EKS.
+**Developer Push → GitHub Actions → Maven Build and Test → Docker Build → Amazon ECR → GitOps Repository Update → Argo CD → Amazon EKS**
 
-For Kubernetes deployment architecture, infrastructure configuration, Argo CD synchronization, and live application verification, refer to:
+The application CI/CD pipeline automates source validation, Java build and testing, container image publishing, and GitOps repository updates.
 
-**[eks-cicd-java-gitops](https://github.com/Daniyal1Hazari/eks-cicd-java-gitops)**
+The complete deployment implementation is maintained separately in the GitOps repository.
 
 ---
 
@@ -386,4 +427,4 @@ For Kubernetes deployment architecture, infrastructure configuration, Argo CD sy
 - GitHub: [Daniyal1Hazari](https://github.com/Daniyal1Hazari)
 - LinkedIn: [Daniyal Hazari](https://www.linkedin.com/in/daniyal-hazari-634433360/)
 
-*Hands-on AWS, Java, Docker, CI/CD, and GitOps portfolio project.*
+*Hands-on Java, AWS, Docker, CI/CD, and GitOps portfolio project.*
